@@ -1,0 +1,3 @@
+# No packaged asset is required
+
+This skill is policy-driven and intentionally ships no document, image, font, or project template. The file remains as an explicit initializer marker and is not consumed by the workflow.

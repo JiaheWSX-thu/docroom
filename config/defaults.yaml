@@ -1,0 +1,60 @@
+policy_version: "1.1.0"
+headroom:
+  baseline_version: "0.31.0"
+  runtime_python: "python"
+  runtime_command: "headroom"
+  mode: "explicit_mcp_only"
+  transparent_proxy: false
+  memory: false
+  learn: false
+  wrap: false
+  auto_context_injection: false
+runtime_gate:
+  require_native_core: true
+  require_measured_non_passthrough_compression: true
+  require_positive_token_savings: true
+  require_successful_roundtrip_retrieval: true
+  query_miss_fallback: "retrieve_full_then_locate"
+  if_unverified: "preserve_original_and_skip_compression"
+  if_failed: "preserve_original_and_skip_compression"
+compression:
+  single_output_min_chars: 8000
+  aggregate_min_chars: 20000
+  context_pressure_ratio: 0.65
+  max_payload_chars_per_compress: 40000
+  require_source_pointer: true
+  require_fidelity_classification: true
+  require_integrity_fields: true
+  allow_classifications: ["A", "B"]
+  deny_classifications: ["C", "D", "E"]
+budget:
+  max_compressions_per_session: 12
+  max_retrievals_per_session: 24
+  max_payload_chars_per_session: 240000
+cache:
+  mode: "headroom_ccr_session_local"
+  metadata_only_outside_headroom: true
+  search_api_status_ttl_hours: 24
+  diagnostic_ttl_hours: 24
+  source_or_structure_locator_ttl: "session"
+  sensitive_ttl_hours: 0
+  invalidate_on:
+    - "source_fingerprint_change"
+    - "source_version_change"
+    - "etag_change"
+    - "modified_time_change"
+    - "request_condition_change"
+    - "policy_version_change"
+retrieval:
+  required_before:
+    - "exact_facts"
+    - "quotes"
+    - "numeric_or_field_values"
+    - "ids_or_urls"
+    - "external_or_file_writes"
+    - "ambiguous_summary_use"
+quality_gates:
+  protected_material_compressions: 0
+  factual_use_without_retrieval: 0
+  missing_source_pointer_compressions: 0
+  automatic_cache_injections: 0

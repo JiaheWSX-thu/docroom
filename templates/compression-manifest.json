@@ -1,0 +1,26 @@
+{
+  "manifest_version": "1.0.0",
+  "policy_version": "1.1.0",
+  "headroom_version": "0.31.0",
+  "classification": "A",
+  "fidelity": "nonstrict",
+  "origin": {
+    "tool": "tool_name",
+    "request_summary": "redacted request summary",
+    "source_locator": "re-readable source identifier",
+    "source_fingerprint": "version-or-content-fingerprint",
+    "captured_at": "2026-01-01T00:00:00Z"
+  },
+  "integrity": {
+    "record_count": 0,
+    "truncated": false,
+    "must_retrieve_before_factual_use": true
+  },
+  "headroom": {
+    "hash": "returned-by-headroom",
+    "compressed_at": "2026-01-01T00:00:00Z",
+    "expires_at": "2026-01-02T00:00:00Z",
+    "retrieval_status": "not_yet_retrieved"
+  },
+  "notes": "Do not store protected source content, secrets, or document bodies in this manifest."
+}
