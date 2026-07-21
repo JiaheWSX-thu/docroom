@@ -12,7 +12,7 @@ agent_created: true
 
 以官方 Headroom 为压缩引擎，而不是以摘要替代原文。调用本地 MCP 的 `headroom_compress`、`headroom_retrieve`、`headroom_stats`，使用其原生 SmartCrusher、内容路由、CCR 原文缓存和 token 统计；增加通用文件工作流所需的保真边界、触发决策与质量验收。
 
-固定运行时基线为 `headroom-ai>=0.31.0`，并要求可导入 `headroom._core`。不启用透明 proxy、memory、learn、wrap 或自动上下文注入。
+依赖官方 Headroom `headroom-ai>=0.31.0` 与可用的 `headroom._core`。透明代理、memory、learn、wrap 和自动上下文注入默认关闭。
 
 ## 何时启用
 
@@ -25,25 +25,11 @@ agent_created: true
 
 不要仅因内容很长就启用。读取、编辑、引用或交付 Word、Excel、PPT、HTML、图片、表格、公式、数值结论和原始论证时，优先相关专用工具与原件。
 
-## 先决条件：验证官方 Headroom 运行时
+## 运行条件与安全降级
 
-在会话首次自动压缩前，以及 Headroom、Python、MCP 配置或运行环境改变后，执行：
+使用前提是当前环境已将官方 Headroom MCP 暴露为 `headroom_compress`、`headroom_retrieve`、`headroom_stats`。普通使用者无需手动执行技能内测试脚本。
 
-```bash
-python scripts/validate_runtime.py
-```
-
-在目标环境中安装官方 Headroom `headroom-ai>=0.31.0`，并确保 `headroom` 命令与 `headroom._core` 原生模块可用。
-
-仅在自检通过时允许自动压缩。自检必须验证：
-
-1. 官方版本至少为 `0.31.0`；
-2. `headroom._core` 原生模块可导入；
-3. 合成 JSON 工具输出发生真实的原生 SmartCrusher 压缩；
-4. 输入/输出 token 可计量，且节省大于 0；
-5. 压缩后的 CCR hash 能在同一会话中完整取回字节一致的原文。
-
-自检失败时，停用自动压缩；使用分页、缩小读取范围、确定性去重或原样保留。不得把 MCP 工具存在、返回 hash 或静默 passthrough 视为压缩成功。
+每次压缩仍须以实际结果通过质量门禁：原生压缩产生正向 token 节省、必要元数据仍可用、CCR 可完整回查原文。若任一项不满足，停止自动压缩，使用分页、缩小读取范围、确定性去重或原样保留；不得将 hash 返回、静默 passthrough 或摘要文本视为压缩成功。
 
 ## 决策流程
 
@@ -73,7 +59,7 @@ python scripts/validate_runtime.py
 
 读取 `config/defaults.yaml`。仅在以下条件同时满足时调用官方 Headroom：
 
-1. 运行时自检已通过；
+1. 当前环境的 Headroom MCP 可用；
 2. 内容属于 A/B 类，有来源定位和版本或指纹；
 3. 内容达到单次、累计或上下文压力阈值；
 4. 内容不是一次性小输出，且会在后续推理中复用；
@@ -112,16 +98,11 @@ python scripts/validate_runtime.py
 
 不满足任一条件时，丢弃压缩结果并回退源工具或原件，不扩大自动压缩范围。
 
-## 默认关闭
-
-禁止自动开启：透明 proxy、memory、learn、wrap、自动上下文注入，以及任何凭据或上下文文件迁移功能。
-
 ## 资源
 
-- `README.md`：能力说明、安装验证、示例与实测收益；
+- `README.md`：安装、使用方式、保真边界与实测效果；
 - `NOTICE.md`：版权与上游归属说明；
-- `CONTRIBUTING.md`：变更与验证要求；
 - `references/`：分类、保真、运行时和载荷契约；
 - `config/defaults.yaml`：阈值、预算、TTL、运行时门禁与功能开关；
-- `scripts/`：运行时、策略与清单校验；
+- `scripts/`：仅供维护与回归使用的运行时、策略和清单检查；
 - `tests/TEST_PLAN.md`：回归与验收规范。

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # Copyright © 2026 Ethanjhli. All rights reserved.
-"""Policy self-check for the Docroom skill.
+"""Offline policy self-check for the Docroom skill.
 
-This initializer-retained helper performs an offline static check of a
-`defaults.yaml` file. It makes no network calls, does not invoke Headroom, and
-never modifies files. Prefer `validate_manifest.py` to validate a manifest.
+This helper performs an offline static check of `defaults.yaml`. It makes no
+network calls, does not invoke Headroom, and never modifies files. Use
+`validate_manifest.py` for compression-manifest validation.
 """
 
 from __future__ import annotations
