@@ -58,7 +58,7 @@ Each agent has its own MCP configuration surface. Register `headroom mcp serve` 
 
 ### 2. Get the Skill
 
-Download `docroom.zip`, or clone this repository:
+Download the packaged `docroom.zip` from SkillHub or an official release, or clone this repository:
 
 ```bash
 git clone https://github.com/JiaheWSX-thu/docroom.git <skill-directory>/docroom
