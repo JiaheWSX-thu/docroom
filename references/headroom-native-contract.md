@@ -2,10 +2,27 @@
 
 ## 运行时基线
 
-- 发行版：官方 PyPI `headroom-ai==0.31.0`；Windows `cp310-abi3-win_amd64` wheel。
+- 发行版：官方 PyPI `headroom-ai==0.31.0`；建议使用与平台兼容的原生 wheel。
 - 运行环境：使用独立 Python 虚拟环境；发布后由安装者自行配置解释器与 `headroom` 命令路径。
-- 原生扩展：`headroom._core.pyd`。这是 SmartCrusher 的硬依赖；缺失时不得降级为“看似压缩成功”的自动策略。
+- 原生扩展：`headroom._core` 是 SmartCrusher 的硬依赖；缺失时不得降级为“看似压缩成功”的自动策略。
 - MCP 入口：`headroom mcp serve`。它提供本地 `headroom_compress`、`headroom_retrieve` 和 `headroom_stats`；无代理时压缩与回查均在该 MCP 进程本地完成。
+
+## 最小 MCP 配置形态
+
+不同 Agent 的配置文件位置不同，但服务声明应保持同一语义：
+
+```json
+{
+  "mcpServers": {
+    "headroom": {
+      "command": "headroom",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+安装者应在其 Agent 的 MCP 设置中填入同等配置，并确认可调用 `headroom_compress`、`headroom_retrieve`、`headroom_stats`。不要求普通使用者手动运行技能内维护脚本。
 
 ## Headroom 负责的能力
 
@@ -21,19 +38,19 @@
 - 将 SmartCrusher 结果视为“导航层”：用于筛选、优先级和决定下一次读取范围。
 - 将 CCR 原文视为“证据层”：用于数值、表格、引用、原样搬运、文件写入和最终结论。
 - 检测到 `_ccr_dropped` 或 `<<ccr:...>>` 时，必须意识到数组已缩减；不能假设剩余行是完整集合。
-- 因 WorkBuddy 的 Read/Glob/Grep 结果往往承担精确文件操作或事实定位，本技能默认不压缩此类新鲜原始结果；只压缩后续产生的派生数据、日志、检索结果或可再生成输出。
+- 新鲜的精确文件读取结果默认不压缩；只压缩后续派生数据、日志、检索结果或可再生成输出。
 
 ## 受控功能开关
 
 | 功能 | Docroom 默认状态 | 理由 |
 |---|---|---|
 | MCP 按需压缩/回查/统计 | 启用 | 局部、可验证、可回退 |
-| 原生 SmartCrusher | 启用，但需运行时自检 | 对结构化 JSON 有实测收益 |
+| 原生 SmartCrusher | 启用，但需实际结果通过质量门禁 | 对结构化 JSON 有实测收益 |
 | CCR 本地缓存 | 启用，session TTL | 保证可回查；不作长期知识库 |
-| 透明 proxy | 关闭 | 会介入全部请求，不适合作为首期默认 |
-| memory | 关闭 | 不将会话内容提升为持久记忆 |
-| learn | 关闭 | 不自动写入代理相关上下文文件 |
-| wrap | 关闭 | 不修改或启动其他 Agent 的代理包装 |
+| 透明代理 | 关闭 | 会介入全部请求，不适合作为默认行为 |
+| 持久记忆 | 关闭 | 不将会话内容提升为持久记忆 |
+| 自动学习 | 关闭 | 不自动写入代理相关上下文文件 |
+| 代理包装 | 关闭 | 不修改或启动其他 Agent 的代理包装 |
 
 ## 失效原则
 

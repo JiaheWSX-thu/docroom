@@ -21,7 +21,9 @@
 
 ## 运行时前提
 
-`headroom_compress` 被暴露出来不等于实际压缩引擎可用。先运行 `scripts/validate_runtime.py`，确认 `headroom._core`、JSON 结构压缩和正向 token 节省均可用；未通过时，保留原始工具输出并禁用自动压缩。
+普通安装者无需手动运行验证脚本。实际使用时，只有 `headroom._core` 可用、压缩产生正向 token 节省且 CCR 能回查原文，Docroom 才会采用压缩结果；否则保留原始工具输出并停止自动压缩。
+
+**维护者或升级 Headroom、Python、MCP 配置后**，应运行 `scripts/validate_runtime.py`，确认 `headroom._core`、JSON 结构压缩和正向 token 节省仍然可用。
 
 ## 版本原则
 

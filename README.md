@@ -32,7 +32,31 @@ Docroom separates these responsibilities:
 
 - **Originals and evidence** stay intact and are read, located, cited, or edited as needed.
 - **Navigation and diagnostics** compress reconstructable derived output to reduce repeated context.
-- **CCR retrieval** returns the complete source content by hash whenever an exact fact is needed.
+- **CCR retrieval** returns complete source content by hash whenever an exact fact is needed.
+
+## Trigger and input contract
+
+### Trigger
+
+Use the explicit prompt form:
+
+```text
+Use Docroom to process: <file, tool output, or task goal>
+```
+
+Docroom can also be selected automatically for large, repeated, structured, and reconstructable tool output when the task needs lower context use without sacrificing source fidelity.
+
+Do not invoke compression merely because material is long. Do not compress a source fact, structural original, or sensitive material.
+
+### Inputs
+
+| Type | Requirement |
+|---|---|
+| **Required** | Tool output, a readable file path, a re-readable source locator, or a clear task goal. |
+| **Optional** | Topic, field, entity, version, time range, source fingerprint, URL, ID, or other locator. |
+| **Accepted forms** | Text, JSON, logs, search results, file paths, tool-read output, or derived diagnostics. |
+| **Never compress** | Source facts, Office or web originals, images, exact numbers, verbatim citations, sensitive material, or unauthorized content. |
+| **Insufficient context** | When classification, provenance, or fidelity responsibility is unclear, preserve the material as-is rather than guessing. |
 
 ## Installation
 
@@ -45,16 +69,27 @@ Docroom is a Skill workflow; it does not install Headroom for you. Before using 
 - The agent's MCP configuration exposes `headroom mcp serve` as these tools:
   `headroom_compress`, `headroom_retrieve`, and `headroom_stats`.
 
-Install the official runtime using the upstream package:
+Install the official runtime with the upstream package:
 
 ```bash
 python -m pip install "headroom-ai[mcp]>=0.31.0"
 headroom mcp serve
 ```
 
-Each agent has its own MCP configuration surface. Register `headroom mcp serve` as a local MCP server in that agent before using Docroom. Docroom performs compression and source retrieval only when those three MCP tools are available.
+Each agent has its own MCP configuration surface. Register the following equivalent server declaration in that agent's MCP settings:
 
-> Normal users do **not** need to run Docroom's test scripts. During real use, Docroom checks for positive token savings and successful CCR source retrieval. If either condition fails, it keeps the original material and skips compression.
+```json
+{
+  "mcpServers": {
+    "headroom": {
+      "command": "headroom",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+After configuration, the agent should expose `headroom_compress`, `headroom_retrieve`, and `headroom_stats`. Normal users do **not** need to run Docroom's maintenance scripts. During actual use, Docroom accepts compressed output only when token savings are positive and CCR source retrieval succeeds; otherwise it preserves the original material and skips compression.
 
 ### 2. Get the Skill
 
@@ -68,27 +103,109 @@ Copy or clone the complete `docroom/` folder, not only `SKILL.md`. The `referenc
 
 ### 3. Install for your agent
 
-| Agent | User-wide location | Project location / recommended import method |
+| Agent | User-wide location | Project location or recommended import method |
 |---|---|---|
 | **Codex** | `~/.agents/skills/docroom/` | `.agents/skills/docroom/` |
 | **Claude Code** | `~/.claude/skills/docroom/` | `.claude/skills/docroom/` |
 | **CodeBuddy** | `~/.codebuddy/skills/docroom/` | `.codebuddy/skills/docroom/` |
 | **WorkBuddy** | `~/.workbuddy/skills/docroom/` | Import `docroom.zip`; use SkillHub when the marketplace release is available |
-| **TRAE** | Windows: `%USERPROFILE%/.trae/skills/docroom/` | `.trae/skills/docroom/`, or upload `docroom.zip` via **Settings > Skills & Commands > Create** |
+| **TRAE** | Windows: `%USERPROFILE%/.trae/skills/docroom/` | `.trae/skills/docroom/`, or upload `docroom.zip` through **Settings > Skills & Commands > Create** |
 | **Qoder IDE / CLI** | `~/.qoder/skills/docroom/` | `.qoder/skills/docroom/` |
 | **QoderWork** | `~/.qoderwork/skills/docroom/` | Select **Install Skill** on the Skills page and upload `docroom.zip` |
 
-Start a new session after installation. If your agent has a Skill list or reload action, confirm that `docroom` is visible. Claude Code, Codex, Qoder, and CodeBuddy can discover Docroom automatically for matching tasks or invoke it explicitly; TRAE and QoderWork also support explicitly naming Docroom in a chat.
+Start a new session after installation. If your agent has a Skill list or reload action, confirm that `docroom` is visible.
 
-## How to use it
+## User-visible output
 
-Describe the file-heavy task naturally, for example:
+Every completed request uses this structure. A section without applicable content is shown as `N/A` or `Not performed` rather than omitted.
 
-- “Locate the sections and tables about this topic in the Word report.”
-- “Analyze these JSON logs and identify the anomalies that need follow-up.”
-- “Review these slides and spreadsheets for materials that lack a source.”
+```markdown
+## Docroom Result
 
-Docroom first classifies information by responsibility. Only reconstructable A/B-class output that is used for navigation or filtering may be compressed. Word, Excel, PowerPoint, HTML, images, table relationships, formulas, exact numbers, verbatim citations, and sensitive material remain original by default.
+- **Decision**: Compress / Do not compress / Preserve original
+- **Classification**: A / B / C / D / E
+- **Rationale**: <provenance, fidelity responsibility, and compression eligibility>
+
+### Navigation and next step
+- <location, filter result, or suggested next read>
+
+### Source and factual status
+- <Source retrieved / No exact fact used / Original preserved>
+
+### Compression metrics
+- <input tokens, output tokens, savings, and CCR status; or why compression was not performed>
+
+### Fallback or risk note
+- <N/A or the specific fallback and risk handling>
+```
+
+## Examples
+
+### Positive example: locate exact content through an Office navigation diagnostic
+
+**Input**
+
+```text
+Use Docroom to process: locate the sections and tables about "approval flow" in report.docx, then state the handling conditions in the table.
+```
+
+**Expected result**
+
+```markdown
+## Docroom Result
+
+- **Decision**: Compress a derived navigation diagnostic; do not compress the Word original
+- **Classification**: Original D; navigation diagnostic B
+- **Rationale**: DOCX paragraphs, tables, and layout are structure-sensitive originals. A body-free index of section and table locations is reconstructable.
+
+### Navigation and next step
+- Located the "approval flow" section and table 2; read the original table to confirm the handling conditions.
+
+### Source and factual status
+- Source table retrieved. The reported conditions are grounded only in the original table.
+
+### Compression metrics
+- Input 12,000 tokens; output 2,400 tokens; 80.0% saved; CCR retrieval succeeded.
+
+### Fallback or risk note
+- N/A
+```
+
+### Negative example: never compress a spreadsheet original to modify formulas
+
+**Input**
+
+```text
+Use Docroom to process: compress all of budget.xlsx into a summary, then modify formulas from that summary.
+```
+
+**Forbidden result**
+
+```text
+I compressed budget.xlsx and modified formulas from the summary.
+```
+
+**Correct behavior**
+
+```markdown
+## Docroom Result
+
+- **Decision**: Do not compress the original
+- **Classification**: D
+- **Rationale**: Workbook cells, formulas, formats, and worksheet relationships are structure-sensitive. A summary cannot be used as a formula-editing source.
+
+### Navigation and next step
+- Read the requested worksheet and cell range first. If scope reduction is needed, create only a body-free locator diagnostic.
+
+### Source and factual status
+- Original preserved. No formula was modified from a summary.
+
+### Compression metrics
+- Not performed: the original is class D.
+
+### Fallback or risk note
+- Prevented a summary from replacing formula relationships.
+```
 
 ## Operating model
 
